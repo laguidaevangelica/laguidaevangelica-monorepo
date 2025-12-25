@@ -1,0 +1,45 @@
+{
+  "versions": [
+    {
+      "version": "1.0.2",
+      "date": "2025-01-15",
+      "features": [
+        "Aggiunto sistema di controllo versione automatico",
+        "Implementato dialog di aggiornamento con notifica persistente",
+        "Aggiunto pulsante refresh per controllo manuale aggiornamenti nella sidebar",
+        "Migliorato il sistema di cache per le ricerche con pulizia automatica"
+      ],
+      "bugfixes": [
+        "Risolto problema di cache che causava risultati obsoleti",
+        "Corretta la navigazione tra pagine di ricerca e dettaglio chiese"
+      ]
+    },
+    {
+      "version": "1.0.1",
+      "date": "2025-01-10",
+      "features": [
+        "Implementato sistema di preferiti con sincronizzazione Supabase",
+        "Aggiunta possibilità di salvare chiese preferite",
+        "Migrazione automatica preferiti da localStorage a Supabase al login"
+      ],
+      "bugfixes": [
+        "Migliorata la gestione dello stato di autenticazione",
+        "Corretti vari problemi di UI nella visualizzazione mobile"
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2025-01-01",
+      "features": [
+        "Prima release pubblica dell'applicazione",
+        "Ricerca chiese evangeliche in Italia",
+        "Visualizzazione dettagli chiesa con mappa",
+        "Sistema di autenticazione con Supabase",
+        "Supporto PWA con installazione su dispositivi mobili",
+        "Condivisione app via Web Share API",
+        "Sezioni donazioni e contatti"
+      ],
+      "bugfixes": []
+    }
+  ]
+}

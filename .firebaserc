@@ -1,0 +1,18 @@
+{
+  "projects": {
+    "default": "la-guida-evangelica-40271"
+  },
+  "targets": {
+    "la-guida-evangelica-40271": {
+      "hosting": {
+        "admin": [
+          "laguidaevangelica-admin"
+        ],
+        "app": [
+          "laguidaevangelica-app"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

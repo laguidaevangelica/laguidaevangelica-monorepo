@@ -1,0 +1,31 @@
+{
+  "name": "laguidaevangelica-mobile",
+  "private": true,
+  "version": "1.0.2",
+  "description": "App mobile PWA per cercare chiese evangeliche in Italia",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "bump": "node scripts/bump-version.js patch",
+    "bump:minor": "node scripts/bump-version.js minor",
+    "bump:major": "node scripts/bump-version.js major",
+    "generate-icons": "node scripts/generate-icons.js"
+  },
+  "dependencies": {
+    "@iconify/vue": "^5.0.0",
+    "@mdi/font": "^7.4.47",
+    "@supabase/supabase-js": "^2.87.1",
+    "pinia": "^3.0.4",
+    "vite-plugin-pwa": "^1.2.0",
+    "vue": "^3.5.24",
+    "vue-router": "^4.6.4",
+    "vuetify": "^3.11.3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.1",
+    "sharp": "^0.34.5",
+    "vite": "^7.2.4"
+  }
+}

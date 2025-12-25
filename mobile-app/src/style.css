@@ -1,0 +1,42 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+/* Fix for Vuetify v-main to fill entire screen */
+.v-application {
+  height: 100vh;
+  overflow: hidden;
+}
+
+.v-main {
+  height: calc(100vh - 64px); /* Subtract app bar height */
+  overflow: hidden;
+}
+
+/* Container fixes for full screen */
+.v-container {
+  max-width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  height: 100%;
+}
