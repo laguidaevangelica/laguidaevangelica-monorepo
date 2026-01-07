@@ -10,6 +10,7 @@ export function useVersionCheck() {
   const updateAvailable = ref(false)
   const isChecking = ref(false)
   const checkError = ref(null)
+  const versionChangelog = ref(null)
 
   // Intervallo di controllo (in millisecondi) - default: 5 minuti
   const CHECK_INTERVAL = 5 * 60 * 1000
@@ -33,6 +34,25 @@ export function useVersionCheck() {
     }
 
     return 0
+  }
+
+  /**
+   * Carica il changelog per una specifica versione
+   */
+  async function loadVersionChangelog(version) {
+    try {
+      const response = await fetch('/changelog.json')
+      if (!response.ok) {
+        throw new Error('Impossibile caricare il changelog')
+      }
+
+      const data = await response.json()
+      const versionInfo = data.versions.find(v => v.version === version)
+      return versionInfo || null
+    } catch (error) {
+      console.error('Errore nel caricamento del changelog:', error)
+      return null
+    }
   }
 
   /**
@@ -63,6 +83,8 @@ export function useVersionCheck() {
       // Confronta le versioni
       if (compareVersions(serverVersion.value, currentVersion.value) > 0) {
         updateAvailable.value = true
+        // Carica il changelog della nuova versione
+        versionChangelog.value = await loadVersionChangelog(serverVersion.value)
         return true
       }
 
@@ -79,27 +101,27 @@ export function useVersionCheck() {
   /**
    * Forza il reload dell'app per applicare l'aggiornamento
    */
-  function applyUpdate() {
-    // Svuota la cache del service worker e ricarica
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then(registrations => {
-        registrations.forEach(registration => {
-          registration.unregister()
-        })
-      })
-    }
+  async function applyUpdate() {
+    try {
+      // Svuota la cache del service worker e ricarica
+      if ('serviceWorker' in navigator) {
+        const registrations = await navigator.serviceWorker.getRegistrations()
+        await Promise.all(registrations.map(registration => registration.unregister()))
+      }
 
-    // Svuota la cache del browser
-    if ('caches' in window) {
-      caches.keys().then(names => {
-        names.forEach(name => {
-          caches.delete(name)
-        })
-      })
-    }
+      // Svuota la cache del browser
+      if ('caches' in window) {
+        const names = await caches.keys()
+        await Promise.all(names.map(name => caches.delete(name)))
+      }
 
-    // Ricarica la pagina forzando il download dal server
-    window.location.reload(true)
+      // Ricarica la pagina forzando il download dal server
+      window.location.reload(true)
+    } catch (error) {
+      console.error('Errore durante l\'applicazione dell\'aggiornamento:', error)
+      // In caso di errore, prova comunque a ricaricare
+      window.location.reload(true)
+    }
   }
 
   /**
@@ -149,6 +171,7 @@ export function useVersionCheck() {
     updateAvailable,
     isChecking,
     checkError,
+    versionChangelog,
     checkForUpdate,
     applyUpdate
   }

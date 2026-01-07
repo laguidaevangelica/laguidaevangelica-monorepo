@@ -1,7 +1,7 @@
 {
   "name": "laguidaevangelica-mobile",
   "private": true,
-  "version": "1.0.2",
+  "version": "1.0.11",
   "description": "App mobile PWA per cercare chiese evangeliche in Italia",
   "type": "module",
   "scripts": {
@@ -17,6 +17,7 @@
     "@iconify/vue": "^5.0.0",
     "@mdi/font": "^7.4.47",
     "@supabase/supabase-js": "^2.87.1",
+    "firebase": "^12.7.0",
     "pinia": "^3.0.4",
     "vite-plugin-pwa": "^1.2.0",
     "vue": "^3.5.24",

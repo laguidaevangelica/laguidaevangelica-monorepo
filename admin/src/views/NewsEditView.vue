@@ -396,7 +396,14 @@ async function saveNews() {
   saving.value = true
   console.log('saveNews called', { isNew: isNew.value, hasImage: !!imageFile.value })
 
+  // Track if we're publishing for the first time
+  const wasUnpublished = !isNew.value && !form.value.published
+  const isPublishing = form.value.published
+
   try {
+    let createdNewsId = null
+    let featuredImagePath = null
+
     if (isNew.value) {
       // For new news: first create the record, then upload image with the ID
       const newsData = {
@@ -418,9 +425,9 @@ async function saveNews() {
       if (insertError) throw insertError
 
       console.log('News created with ID:', newNews.id)
+      createdNewsId = newNews.id
 
       // Now upload image with the news ID
-      let featuredImagePath = null
       if (imageFile.value) {
         console.log('Has image, uploading...')
         featuredImagePath = await uploadImage(newNews.id)
@@ -441,7 +448,7 @@ async function saveNews() {
       }
     } else {
       // For existing news: upload image with existing ID
-      let featuredImagePath = form.value.featured_image
+      featuredImagePath = form.value.featured_image
 
       if (imageFile.value) {
         featuredImagePath = await uploadImage(newsId.value)
@@ -464,6 +471,12 @@ async function saveNews() {
       if (error) throw error
     }
 
+    // Send notification if publishing for the first time
+    if (isPublishing && (isNew.value || wasUnpublished)) {
+      console.log('News is being published, sending notification...')
+      await sendNewsNotification(form.value.title, createdNewsId || newsId.value, featuredImagePath)
+    }
+
     snackbar.value = {
       show: true,
       text: 'News salvata con successo',
@@ -482,6 +495,57 @@ async function saveNews() {
     }
   } finally {
     saving.value = false
+  }
+}
+
+async function sendNewsNotification(newsTitle, newsId, imagePath) {
+  try {
+    // Get image URL if available
+    let imageUrl = null
+    if (imagePath) {
+      const { data } = supabase.storage
+        .from('newsimages')
+        .getPublicUrl(imagePath)
+      imageUrl = data.publicUrl
+    }
+
+    // Create notification
+    const { data: notification, error: notificationError } = await supabase
+      .from('notifications')
+      .insert({
+        title: 'Nuova News Pubblicata',
+        body: newsTitle,
+        image_url: imageUrl,
+        link_url: `/news/${newsId}`,
+        target_audience: 'all',
+        sent_by: authStore.user.id,
+        status: 'draft'
+      })
+      .select()
+      .single()
+
+    if (notificationError) {
+      console.error('Error creating notification:', notificationError)
+      return
+    }
+
+    console.log('Notification created:', notification.id)
+
+    // Send notification via Edge Function
+    const { error: sendError } = await supabase.functions.invoke('send-notification', {
+      body: {
+        notificationId: notification.id
+      }
+    })
+
+    if (sendError) {
+      console.error('Error sending notification:', sendError)
+    } else {
+      console.log('Notification sent successfully')
+    }
+  } catch (error) {
+    console.error('Error in sendNewsNotification:', error)
+    // Don't throw - notification is not critical to news creation
   }
 }
 

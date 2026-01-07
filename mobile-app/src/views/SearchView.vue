@@ -87,10 +87,42 @@
       </div>
     </div>
 
+    <!-- Search Radius Slider (shown only for location search) -->
+    <div v-if="isLocationSearch" class="radius-section">
+      <div class="radius-control">
+        <div class="d-flex align-center justify-space-between mb-2">
+          <span class="text-subtitle-2 font-weight-bold">Raggio di ricerca</span>
+          <v-chip color="primary" size="small" variant="flat">
+            {{ searchRadius }} km
+          </v-chip>
+        </div>
+        <v-slider
+          v-model="searchRadius"
+          :min="5"
+          :max="100"
+          :step="5"
+          thumb-label
+          color="primary"
+          @update:model-value="debouncedSearch"
+          :disabled="churchesStore.loading"
+        >
+          <template v-slot:append>
+            <v-icon>mdi-map-marker-radius</v-icon>
+          </template>
+        </v-slider>
+        <div v-if="churchesStore.loading" class="text-center mt-2">
+          <v-progress-linear indeterminate color="primary"></v-progress-linear>
+          <p class="text-caption text-medium-emphasis mt-1">
+            Ricerca in corso... (può richiedere fino a 20 secondi)
+          </p>
+        </div>
+      </div>
+    </div>
+
     <!-- Results Section with fixed scrolling -->
     <div v-if="searched" class="results-section">
       <div class="results-header">
-        <h2 class="results-title">Risultati</h2>
+        <h2 class="results-title">{{ searchTitle }}</h2>
         <v-chip color="primary" variant="flat" class="results-count">
           {{ results.length }}
         </v-chip>
@@ -135,7 +167,11 @@
         <div v-else class="empty-state">
           <Icon icon="material-symbols:church-outline" class="empty-state-icon" />
           <h3 class="empty-title">Nessuna chiesa trovata</h3>
-          <p class="empty-subtitle">Prova a modificare i criteri di ricerca</p>
+          <p class="empty-subtitle">
+            {{ isLocationSearch
+              ? 'Prova ad aumentare il raggio di ricerca usando lo slider sopra'
+              : 'Prova a modificare i criteri di ricerca' }}
+          </p>
         </div>
       </div>
     </div>
@@ -143,7 +179,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
+import { ref, onMounted, onBeforeUnmount, nextTick, watch, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useChurchesStore } from '@/stores/churches'
 import { useSearchCacheStore } from '@/stores/searchCache'
@@ -166,6 +202,25 @@ const searched = ref(false)
 const showAdvanced = ref(false)
 const showBackButton = ref(false)
 const resultsContainer = ref(null)
+const isLocationSearch = ref(false)
+const searchRadius = ref(20) // Default radius in km
+const debounceTimer = ref(null)
+
+const searchTitle = computed(() => {
+  return isLocationSearch.value ? 'Chiese nelle vicinanze' : 'Risultati'
+})
+
+// Debounced search function for slider
+function debouncedSearch() {
+  if (debounceTimer.value) {
+    clearTimeout(debounceTimer.value)
+  }
+  debounceTimer.value = setTimeout(() => {
+    if (isLocationSearch.value) {
+      searchNearLocation()
+    }
+  }, 500)
+}
 
 onMounted(async () => {
   // Check if we have cached search results
@@ -193,8 +248,14 @@ onMounted(async () => {
     searchForm.value.text = route.query.q
     await search()
   } else if (route.query.location === 'current') {
-    // Search by location (future implementation)
-    await search()
+    // Search by user's current location
+    if (churchesStore.userLocation) {
+      await searchNearLocation()
+    } else {
+      // Location not available, go back to home
+      alert('Impossibile ottenere la posizione. Verifica le impostazioni del browser.')
+      router.push('/')
+    }
   }
 })
 
@@ -240,6 +301,7 @@ function setupMarquee() {
 
 async function search() {
   try {
+    isLocationSearch.value = false
     const data = await churchesStore.searchChurches(searchForm.value)
     results.value = data || []
     searched.value = true
@@ -250,6 +312,37 @@ async function search() {
     setupMarquee()
   } catch (error) {
     console.error('Error searching:', error)
+  }
+}
+
+async function searchNearLocation() {
+  try {
+    isLocationSearch.value = true
+    const data = await churchesStore.searchChurches({
+      ...searchForm.value,
+      nearLocation: true,
+      radius: searchRadius.value
+    })
+    results.value = data || []
+    searched.value = true
+
+    // Save to cache
+    searchCacheStore.saveSearch(searchForm.value, results.value, 0)
+
+    // Show message if no results found
+    if (results.value.length === 0) {
+      await nextTick()
+      // The empty state will be shown automatically by the template
+    }
+
+    setupMarquee()
+  } catch (error) {
+    console.error('Error searching by location:', error)
+    // Reset states on error
+    isLocationSearch.value = false
+    searched.value = false
+    alert('Errore durante la ricerca per posizione. Riprova o aumenta il raggio di ricerca.')
+    router.push('/')
   }
 }
 
@@ -307,6 +400,19 @@ function saveToRecent(church) {
   background: #F8B022;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   position: relative;
+}
+
+/* Radius Section */
+.radius-section {
+  flex-shrink: 0;
+  padding: 16px 20px;
+  background: white;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.radius-control {
+  max-width: 600px;
+  margin: 0 auto;
 }
 
 .search-form {

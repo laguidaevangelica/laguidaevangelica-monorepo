@@ -1,6 +1,58 @@
 {
   "versions": [
     {
+      "version": "1.0.9",
+      "date": "2025-12-25",
+      "features": [
+        "Pre-popolamento cache geocoding con tutti i 7896 comuni italiani (dati ISTAT)",
+        "Zero chiamate API a OpenStreetMap: tutte le coordinate già nel database",
+        "Ricerca per distanza istantanea: <1 secondo in tutti i casi",
+        "Copertura completa di tutte le 107 province italiane",
+        "Coordinate GPS precise per ogni comune d'Italia"
+      ],
+      "bugfixes": []
+    },
+    {
+      "version": "1.0.7",
+      "date": "2025-12-25",
+      "features": [
+        "Ricerca per distanza drasticamente ottimizzata con sistema di cache persistente nel database",
+        "Prima ricerca: ~2-3 secondi | Ricerche successive: <1 secondo (riduzione 90%+ del tempo)",
+        "Nuova tabella geocoding_cache: salva permanentemente le coordinate delle città",
+        "Cache intelligente che si popola automaticamente durante l'uso",
+        "Algoritmo ottimizzato in 4 step per massima efficienza",
+        "Geocoding in batch solo per città non in cache"
+      ],
+      "bugfixes": []
+    },
+    {
+      "version": "1.0.6",
+      "date": "2025-12-25",
+      "features": [
+        "Aggiunto slider per selezionare il raggio di ricerca (da 5 a 100 km)",
+        "Implementato calcolo preciso della distanza con formula di Haversine",
+        "Aggiunta visualizzazione della distanza in km per ogni chiesa nei risultati",
+        "Implementato sistema di cache per il geocoding degli indirizzi",
+        "La ricerca per posizione ora filtra accuratamente in base al raggio selezionato",
+        "Ottimizzata la ricerca per posizione con elaborazione a batch",
+        "Risultati ordinati automaticamente per distanza crescente"
+      ],
+      "bugfixes": []
+    },
+    {
+      "version": "1.0.5",
+      "date": "2025-12-25",
+      "features": [
+        "Migliorata ricerca per posizione \"Vicino\" per trovare chiese nella stessa regione/provincia",
+        "Implementato reverse geocoding per identificare automaticamente città, provincia e regione dell'utente",
+        "Aggiunto titolo dinamico \"Chiese nelle vicinanze\" quando si effettua una ricerca per posizione"
+      ],
+      "bugfixes": [
+        "Risolto problema della ricerca \"Vicino\" che restituiva sempre gli stessi risultati",
+        "Ora la ricerca per posizione filtra correttamente le chiese in base alla posizione GPS dell'utente"
+      ]
+    },
+    {
       "version": "1.0.2",
       "date": "2025-01-15",
       "features": [

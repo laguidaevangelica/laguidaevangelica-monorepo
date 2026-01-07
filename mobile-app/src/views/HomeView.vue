@@ -22,9 +22,15 @@
         <span class="action-label">Cerca</span>
       </div>
 
-      <div class="action-card action-card-small" @click="searchNearMe">
-        <Icon icon="material-symbols:location-on" class="action-icon-small" />
-        <span class="action-label-small">Vicino</span>
+      <div class="action-card action-card-small" :class="{ 'loading': loadingLocation }" @click="searchNearMe">
+        <v-progress-circular
+          v-if="loadingLocation"
+          indeterminate
+          color="#fb8c00"
+          size="32"
+        ></v-progress-circular>
+        <Icon v-else icon="material-symbols:location-on" class="action-icon-small" />
+        <span class="action-label-small">{{ loadingLocation ? 'Caricamento...' : 'Vicino' }}</span>
       </div>
 
       <div class="action-card action-card-small" @click="goToFavorites">
@@ -149,6 +155,7 @@ const churchImages = ref({})
 const newsList = ref([])
 const newsContainer = ref(null)
 const loadingMoreNews = ref(false)
+const loadingLocation = ref(false)
 const newsPage = ref(0)
 const newsPageSize = ref(5)
 const hasMoreNews = ref(true)
@@ -214,6 +221,9 @@ function performSearch() {
 }
 
 async function searchNearMe() {
+  if (loadingLocation.value) return // Prevent multiple clicks
+
+  loadingLocation.value = true
   try {
     await churchesStore.requestUserLocation()
     router.push({
@@ -223,6 +233,7 @@ async function searchNearMe() {
   } catch (error) {
     console.error('Error getting location:', error)
     alert('Impossibile ottenere la posizione. Verifica le impostazioni del browser.')
+    loadingLocation.value = false // Reset only on error
   }
 }
 
@@ -378,6 +389,11 @@ function formatDate(dateString) {
 
 .action-card:active {
   transform: scale(0.95);
+}
+
+.action-card.loading {
+  pointer-events: none;
+  opacity: 0.7;
 }
 
 .action-icon-large {

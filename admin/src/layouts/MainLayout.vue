@@ -167,6 +167,20 @@
           <template #activator="{ props }">
             <v-list-item
               v-bind="props"
+              to="/notifications"
+              prepend-icon="mdi-bell-outline"
+              :title="sidebarCollapsed ? undefined : 'Notifiche Push'"
+              value="notifications"
+              rounded="lg"
+            />
+          </template>
+          <span>Notifiche Push</span>
+        </v-tooltip>
+
+        <v-tooltip v-if="authStore.canManageUsers()" location="right" :disabled="!sidebarCollapsed">
+          <template #activator="{ props }">
+            <v-list-item
+              v-bind="props"
               to="/utility"
               prepend-icon="mdi-tools"
               :title="sidebarCollapsed ? undefined : 'Utility'"
@@ -293,6 +307,7 @@ const currentPageTitle = computed(() => {
     Donations: 'Dona',
     Users: 'Utenti Admin',
     Requests: 'Richieste Admin',
+    Notifications: 'Notifiche Push',
     Utility: 'Utility'
   }
   return titles[route.name] || 'La Guida Evangelica'

@@ -1,12 +1,45 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { supabase } from '@/lib/supabase'
+import { getCitiesFromDatabaseInRadius } from '@/utils/citiesInRadius'
+import { getOrFetchCityCoordinates } from '@/utils/geocodingCache'
 
 export const useChurchesStore = defineStore('churches', () => {
   const churches = ref([])
   const currentChurch = ref(null)
   const loading = ref(false)
   const userLocation = ref(null)
+
+  // Note: geocoding uses database cache via geocodingCache utility
+  // Note: distance calculation removed for performance optimization
+
+  // Reverse geocode coordinates to get location details
+  async function reverseGeocode(latitude, longitude) {
+    try {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?` +
+        `format=json&lat=${latitude}&lon=${longitude}&addressdetails=1`,
+        {
+          headers: {
+            'User-Agent': 'LaGuida Evangelica Mobile App'
+          }
+        }
+      )
+      const data = await response.json()
+      if (data && data.address) {
+        return {
+          city: data.address.city || data.address.town || data.address.village || data.address.municipality,
+          province: data.address.province || data.address.county || data.address.state_district,
+          region: data.address.state || data.address.region,
+          country: data.address.country
+        }
+      }
+      return null
+    } catch (error) {
+      console.error('Reverse geocoding error:', error)
+      return null
+    }
+  }
 
   async function searchChurches(query) {
     loading.value = true
@@ -24,6 +57,35 @@ export const useChurchesStore = defineStore('churches', () => {
         )
       }
 
+      // If searching by location with radius, first find cities in radius
+      if (query.nearLocation && userLocation.value) {
+        const { latitude, longitude } = userLocation.value
+        const radius = query.radius || 20 // Default 20km
+        const location = await reverseGeocode(latitude, longitude)
+
+        // Get all cities within the radius from our database
+        // This now uses the geocoding cache automatically
+        const citiesInRadius = await getCitiesFromDatabaseInRadius(
+          supabase,
+          latitude,
+          longitude,
+          radius,
+          location?.region,
+          getOrFetchCityCoordinates // Pass the cache function
+        )
+
+        if (citiesInRadius.length > 0) {
+          // Build OR query for all cities found
+          const cityTerms = citiesInRadius.map(city => `CITTA.eq.${city}`)
+          queryBuilder = queryBuilder.or(cityTerms.join(','))
+        } else {
+          // Fallback: search by region if no cities found
+          if (location?.region) {
+            queryBuilder = queryBuilder.eq('REGIONE', location.region)
+          }
+        }
+      }
+
       if (query.regione) {
         queryBuilder = queryBuilder.eq('REGIONE', query.regione)
       }
@@ -36,12 +98,20 @@ export const useChurchesStore = defineStore('churches', () => {
         queryBuilder = queryBuilder.eq('CITTA', query.citta)
       }
 
-      const { data, error } = await queryBuilder.limit(100)
+      const { data, error } = await queryBuilder.limit(500)
 
       if (error) throw error
 
-      churches.value = data || []
-      return data
+      let results = data || []
+
+      // Note: Distance calculation removed for performance optimization
+      // Results are already filtered by city radius in the query above
+
+      churches.value = results
+      return results
+    } catch (error) {
+      console.error('Search error:', error)
+      throw error
     } finally {
       loading.value = false
     }

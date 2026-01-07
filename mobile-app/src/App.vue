@@ -160,29 +160,67 @@
     <!-- Dialog Aggiornamento -->
     <v-dialog
       v-model="updateDialog"
-      max-width="400"
+      max-width="500"
       persistent
+      scrollable
     >
       <v-card>
         <v-card-title class="text-h6 bg-primary text-white">
           <v-icon class="mr-2">mdi-update</v-icon>
           Aggiornamento Disponibile
         </v-card-title>
-        <v-card-text class="pt-4">
-          <p class="mb-2">
+        <v-card-text class="pt-4" style="max-height: 400px;">
+          <p class="mb-3">
             È disponibile una nuova versione dell'app!
           </p>
+          <div class="mb-3">
+            <p class="text-body-2 text-medium-emphasis mb-1">
+              Versione attuale: <strong>{{ appVersion }}</strong>
+            </p>
+            <p class="text-body-2 text-medium-emphasis">
+              Nuova versione: <strong>{{ serverVersion }}</strong>
+            </p>
+          </div>
+
+          <!-- Changelog della nuova versione -->
+          <div v-if="versionChangelog" class="mt-4">
+            <v-divider class="mb-3"></v-divider>
+            <div class="text-subtitle-2 font-weight-bold mb-3">Novità in questa versione:</div>
+
+            <!-- Features -->
+            <div v-if="versionChangelog.features && versionChangelog.features.length > 0" class="mb-3">
+              <div class="d-flex align-center mb-2">
+                <v-icon size="small" color="success" class="mr-1">mdi-new-box</v-icon>
+                <span class="text-body-2 font-weight-bold text-success">Nuove Funzionalità</span>
+              </div>
+              <ul class="changelog-list">
+                <li v-for="(feature, index) in versionChangelog.features" :key="index" class="text-body-2 mb-1">
+                  {{ feature }}
+                </li>
+              </ul>
+            </div>
+
+            <!-- Bugfixes -->
+            <div v-if="versionChangelog.bugfixes && versionChangelog.bugfixes.length > 0">
+              <div class="d-flex align-center mb-2">
+                <v-icon size="small" color="info" class="mr-1">mdi-bug-check</v-icon>
+                <span class="text-body-2 font-weight-bold text-info">Correzioni</span>
+              </div>
+              <ul class="changelog-list">
+                <li v-for="(bugfix, index) in versionChangelog.bugfixes" :key="index" class="text-body-2 mb-1">
+                  {{ bugfix }}
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <v-divider class="my-3"></v-divider>
+
           <p class="text-body-2 text-medium-emphasis">
-            Versione attuale: <strong>{{ appVersion }}</strong>
-          </p>
-          <p class="text-body-2 text-medium-emphasis">
-            Nuova versione: <strong>{{ serverVersion }}</strong>
-          </p>
-          <p class="mt-3 text-body-2">
             L'app verrà aggiornata e ricaricata automaticamente.
           </p>
         </v-card-text>
-        <v-card-actions>
+        <v-card-actions class="pa-4">
           <v-spacer></v-spacer>
           <v-btn
             color="primary"
@@ -207,6 +245,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useFavoritesStore } from '@/stores/favorites'
 import { useSearchCacheStore } from '@/stores/searchCache'
 import { useVersionCheck } from '@/composables/useVersionCheck'
+import { useNotifications } from '@/composables/useNotifications'
 import ChangelogDialog from '@/components/ChangelogDialog.vue'
 
 const router = useRouter()
@@ -234,7 +273,8 @@ const {
   serverVersion,
   checkForUpdate,
   applyUpdate,
-  isChecking
+  isChecking,
+  versionChangelog
 } = useVersionCheck()
 
 // Dialog per l'aggiornamento
@@ -243,10 +283,29 @@ const updateDialog = ref(false)
 // Dialog per il changelog
 const showChangelog = ref(false)
 
+// Notifications
+const {
+  hasPermission,
+  requestPermission,
+  latestNotification,
+  isNotificationSupported
+} = useNotifications()
+
 // Watch per mostrare il dialog quando è disponibile un aggiornamento
 watch(updateAvailable, (available) => {
   if (available) {
     updateDialog.value = true
+  }
+})
+
+// Watch per mostrare snackbar quando arriva una notifica
+watch(latestNotification, (notification) => {
+  if (notification && notification.timestamp) {
+    snackbar.value = {
+      show: true,
+      text: `${notification.title}: ${notification.body}`,
+      color: 'info'
+    }
   }
 })
 
@@ -259,6 +318,14 @@ onMounted(async () => {
 
   // Initialize favorites
   await favoritesStore.loadFavorites()
+
+  // Richiedi permesso per le notifiche se supportate e non già concesse
+  if (isNotificationSupported() && !hasPermission.value) {
+    // Aspetta un po' prima di chiedere il permesso per non essere troppo invasivi
+    setTimeout(() => {
+      requestPermission()
+    }, 5000)
+  }
 
   // Controlla se l'app è già installata
   if (window.matchMedia('(display-mode: standalone)').matches) {
@@ -378,8 +445,8 @@ async function handleVersionCheck() {
 }
 
 // Applica l'aggiornamento
-function handleUpdate() {
-  applyUpdate()
+async function handleUpdate() {
+  await applyUpdate()
 }
 </script>
 
@@ -407,5 +474,19 @@ function handleUpdate() {
   flex: 1;
   max-width: calc(100vw - 120px);
   padding-right: 8px;
+}
+
+.changelog-list {
+  margin-left: 20px;
+  padding-left: 0;
+}
+
+.changelog-list li {
+  margin-bottom: 4px;
+  color: rgba(0, 0, 0, 0.7);
+}
+
+.changelog-list li::marker {
+  color: rgba(0, 0, 0, 0.4);
 }
 </style>

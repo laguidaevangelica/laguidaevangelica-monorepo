@@ -75,6 +75,12 @@ const routes = [
         path: 'donations',
         name: 'Donations',
         component: () => import('@/views/DonationsView.vue')
+      },
+      {
+        path: 'notifications',
+        name: 'Notifications',
+        component: () => import('@/views/NotificationsView.vue'),
+        meta: { requiresAdmin: true }
       }
     ]
   }
