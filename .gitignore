@@ -38,6 +38,7 @@ mobile-app/dist
 .env
 .env.local
 .env.production
+.cloude
 admin/.env
 admin/.env.local
 admin/.env.production
